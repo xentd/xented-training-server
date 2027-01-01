@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>XENTED Training</title><meta name="robots" content="noindex">
+<style>
+:root{--bg:#0d0708;--card:#170d0f;--line:#3a1a20;--ink:#f6eaec;--dim:#b2979c;--red:#ff2d46;--ok:#57d98a;--warn:#ffb547}
+*{box-sizing:border-box;margin:0}body{background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,system-ui,"Segoe UI",sans-serif;padding:max(16px,env(safe-area-inset-top)) 16px 40px;max-width:760px;margin:auto}
+h1{font:700 30px/1 "UnifrakturCook","Old English Text MT","Luminari",Georgia,serif;letter-spacing:.02em;color:var(--red);text-shadow:0 0 18px #ff2d4688}
+h2{font-size:17px;margin:26px 0 10px}p{color:var(--dim)}header{display:flex;justify-content:space-between;align-items:end;gap:12px}header span{color:var(--dim);font-size:14px;text-align:right}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;min-height:44px;text-align:left;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--red);outline-offset:2px}button[aria-pressed=true]{border-color:var(--red);background:#2a0f14;box-shadow:0 0 14px #ff2d4633}button b{display:block}button small{color:var(--dim);font-size:13px;line-height:1.35;display:block;margin-top:2px}
+.row{display:grid;grid-template-columns:110px 1fr 44px;gap:12px;align-items:center;margin:12px 0}.row output{text-align:right;font-variant-numeric:tabular-nums}input[type=range]{width:100%;height:32px;accent-color:var(--red)}
+input[type=text],input[type=password]{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px;width:100%}.tog{display:flex;flex-wrap:wrap;gap:8px}.tog button{padding:10px 14px}
+.who{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}.who h3{font-size:16px;display:flex;justify-content:space-between;gap:10px}.verdict{font-weight:650;margin:6px 0 10px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}th{font-weight:500;color:var(--dim);text-align:left;padding:5px 0}td{text-align:right;padding:5px 0 5px 10px}tr+tr{border-top:1px solid var(--line)}thead th{font-size:13px}thead th+th{text-align:right;padding-left:10px}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.scroll{overflow-x:auto}#hist td,#hist th{white-space:nowrap;padding-right:12px;text-align:left}#err{color:var(--warn);min-height:22px;margin-top:8px}[hidden]{display:none!important}
+</style></head><body>
+<header><h1>XENTED</h1><span id="load">Training server</span></header>
+<section id="login"><h2>Owner key</h2><form id="f"><input type="password" id="key" autocomplete="current-password" aria-label="Owner key"><p style="margin:10px 0">Only you need this. Players just join the address.</p><button>Open controls</button></form></section>
+<main hidden>
+<h2>Mode for the next game</h2><div class="modes" id="modes"></div><p style="margin-top:8px">A nickname that starts with a mode name also picks it, like <b>duel</b> or <b>lab</b>.</p>
+<h2>Bots</h2><div class="row"><label for="level">Skill</label><input type="range" id="level" min="1" max="10" step="1"><output></output></div><div class="row"><label for="bots">How many</label><input type="range" id="bots" min="0" max="30"><output></output></div><div class="row"><label for="size">Your start size</label><input type="range" id="size" min="2" max="300"><output></output></div>
+<div class="tog"><button id="auto">Skill follows you</button><button id="god">Can't die</button><button id="locked">Lock server</button></div>
+<h2>What the bots have learnt</h2><p id="brain"></p>
+<h2>Live</h2><div id="live"></div>
+<h2>Label for the next runs</h2><input type="text" id="label" maxlength="40" aria-label="Label for the next runs"><p style="margin-top:8px">Name what you're testing, for example “FIX3 on iOS 27” or “Wyrm W5”, so you can compare below.</p>
+<h2>Past runs</h2><div class="scroll"><table id="hist"></table></div>
+</main><p id="err" role="status"></p>
+<script>
+const $=i=>document.getElementById(i),E=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};let K='',S=null,busy=0;try{K=localStorage.xk||''}catch{}
+async function api(d){const r=await fetch(d?'/api/set':'/api/state',{method:d?'POST':'GET',headers:{'x-key':K},body:d?JSON.stringify(d):undefined});if(r.status===401){K='';show(false);throw Error('That key is not right.')}if(!r.ok)throw Error('Server said '+r.status);S=await r.json();draw();return S}
+const show=v=>{$('login').hidden=v;document.querySelector('main').hidden=!v},say=t=>$('err').textContent=t,set=d=>{busy=Date.now();api(d).then(()=>say('')).catch(e=>say(e.message))};
+$('f').onsubmit=e=>{e.preventDefault();K=$('key').value.trim();api().then(()=>{try{localStorage.xk=K}catch{}show(true);say('')}).catch(e=>say(e.message))};
+for(const k of['level','bots','size']){const i=$(k);i.oninput=()=>{busy=Date.now();i.nextElementSibling.textContent=i.value};i.onchange=()=>set({[k]:+i.value})}
+$('label').onchange=()=>set({label:$('label').value});$('auto').onclick=()=>set({auto:!S.settings.auto});$('locked').onclick=()=>set({locked:!S.settings.locked});$('god').onclick=()=>set({god:!(S.players.length&&S.players.every(p=>p.god))});
+function draw(){const s=S.settings,m=S.modes[s.mode];$('load').textContent=S.players.length+(S.players.length===1?' player':' players')+', server '+(S.late>40?'busy':'smooth');
+ const box=$('modes');box.replaceChildren(...Object.entries(S.modes).map(([k,v])=>{const b=E('button');b.setAttribute('aria-pressed',k===s.mode);b.append(E('b',v.title),E('small',v.info));b.onclick=()=>set({mode:k});return b}));
+ if(Date.now()-busy>1500)for(const[k,v]of[['level',s.level],['bots',m.bots],['size',m.size]]){$(k).value=v;$(k).nextElementSibling.textContent=v}
+ {const b=S.brain,f=n=>n.toLocaleString('en-GB');$('brain').textContent=b.lives?`${f(b.moves)} moves judged and learnt from, over ${f(b.lives)} lives (${f(b.practice)} in practice). They have watched ${f(b.yours)} of your movements and killed players ${f(b.human)} times.`:'Nothing yet. They start learning when somebody plays.'}$('auto').setAttribute('aria-pressed',s.auto);$('locked').setAttribute('aria-pressed',s.locked);$('god').setAttribute('aria-pressed',S.players.length>0&&S.players.every(p=>p.god));if(document.activeElement!==$('label'))$('label').value=s.label;
+ $('live').replaceChildren(...(S.players.length?S.players.map(card):[E('p','Nobody is playing right now. Readings show up here a few seconds after you join.')]));hist()}
+function card(p){const b=S.base,d=E('div',null,'who'),h=E('h3');h.append(E('span',(p.nick||'No name')+' · '+p.app),E('span',S.modes[p.mode].title));const good=p.verdict.startsWith('Same'),wait=p.verdict.startsWith('Keep');d.append(h,E('div',p.verdict,'verdict '+(good?'ok':wait?'':'warn')));
+ const t=E('table'),hd=E('thead'),r=E('tr');for(const x of['','Now','December'])r.append(E('th',x));hd.append(r);t.append(hd);const tb=E('tbody'),row=(n,v,w,bad)=>{const r=E('tr');r.append(E('th',n),E('td',v,bad?'warn':''),E('td',w));tb.append(r)};
+ if(p.phone){row('iOS',p.phone.ios,'26.6');row('Touch delay',p.phone.touch.toFixed(0)+' ms',b.touch+' ms',p.phone.touch>19);row('Worst touch',p.phone.peak.toFixed(0)+' ms',b.touchPeak+' ms',p.phone.peak>30);row('Frames per second',p.phone.fps.toFixed(0),'60',p.phone.fps<57)}
+ row('Steering sent every',p.n?p.steer+' ms':'–',Math.round(b.steer)+' ms',p.steer>72);row('Steering unevenness',p.n?p.steerSd+' ms':'–',b.steerSd+' ms',p.steerSd>14);row('Heartbeat gap',p.pings?p.ping+' ms':'–',b.ping+' ms',p.ping>325);row('Hitches',p.pings?p.hitch+'%':'–','0–1%',p.hitch>6);
+ if(p.laps)row('Tightest circle',p.circle+'%','100% is perfect');if(p.gates)row('Targets',p.gates+' hit, '+(p.gateMs/1000).toFixed(1)+' s each',p.gateEff+'%, 100 is perfect without boost');if(p.mode!=='lab')row('Score',p.score+', '+p.kills+' kills'+(p.escapes?', '+p.escapes+' escapes':''),'bots at level '+p.level);t.append(tb);d.append(t);return d}
+function hist(){const t=$('hist');if(!S.history.length){t.replaceChildren();return}const h=E('tr');for(const x of['Label','Mode','Lasted','Score','Kills','Steering','Uneven','Touch','Hitches','Out to'])h.append(E('th',x));const hd=E('thead');hd.append(h);const b=E('tbody');for(const r of S.history){const e=E('tr');for(const x of[r.label,S.modes[r.mode]?.title||r.mode,r.secs+' s',r.score,r.kills,r.n?r.steer+' ms':'–',r.n?r.steerSd+' ms':'–',r.phone?r.phone.touch.toFixed(0)+' ms':'–',r.pings?r.hitch+'%':'–',r.by])e.append(E('td',x));b.append(e)}t.replaceChildren(hd,b)}
+if(K)api().then(()=>show(true)).catch(e=>say(e.message));setInterval(()=>{if(K&&!$('login').hidden===false&&!document.hidden)api().catch(e=>say(e.message))},2000);
+</script></body></html>
